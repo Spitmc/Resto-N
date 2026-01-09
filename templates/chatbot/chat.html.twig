@@ -1,0 +1,101 @@
+{% block title %}Resto'N AI - Avec Mistral AI!{% endblock %}
+
+{% block main %}
+    <button class="chatbot-button" id="chatbotButton">💬</button>
+
+    <div class="chatbot-window" id="chatbotWindow">
+        <div class="chatbot-header">
+            <h5>Resto'N AI - Avec Mistral AI</h5>
+            <button class="chatbot-close" id="chatbotClose">×</button>
+        </div>
+        <div class="chatbot-body" id="chatbotBody">
+            <div class="chatbot-message bot">
+                <div class="message-bubble">Bonjour ! Comment puis-je vous aider ?</div>
+            </div>
+        </div>
+        <div class="chatbot-footer">
+            <div class="chatbot-input-group">
+                <input type="text" class="chatbot-input" id="chatbotInput" placeholder="Votre message...">
+                <button class="chatbot-send" id="chatbotSend">Envoyer</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const chatbotButton = document.getElementById('chatbotButton');
+        const chatbotWindow = document.getElementById('chatbotWindow');
+        const chatbotClose = document.getElementById('chatbotClose');
+        const chatbotBody = document.getElementById('chatbotBody');
+        const chatbotInput = document.getElementById('chatbotInput');
+        const chatbotSend = document.getElementById('chatbotSend');
+
+        let conversationHistory = [];
+
+        chatbotButton.addEventListener('click', () => {
+            chatbotWindow.classList.toggle('active');
+            if (chatbotWindow.classList.contains('active')) {
+                chatbotInput.focus();
+            }
+        });
+
+        chatbotClose.addEventListener('click', () => {
+            chatbotWindow.classList.remove('active');
+        });
+
+        async function sendMessage() {
+            const message = chatbotInput.value.trim();
+            if (message === '') return;
+
+            chatbotInput.disabled = true;
+            chatbotSend.disabled = true;
+
+            addMessage(message, 'user');
+            chatbotInput.value = '';
+
+            conversationHistory.push({role: 'user', content: message});
+
+            try {
+                const response = await fetch('/chatbot', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        message: message,
+                        history: conversationHistory
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    addMessage(data.response, 'bot');
+                    conversationHistory.push({role: 'assistant', content: data.response});
+                } else {
+                    addMessage('Erreur, veuillez réessayer.', 'bot');
+                }
+            } catch (error) {
+                addMessage('Impossible de se connecter.', 'bot');
+            } finally {
+                chatbotInput.disabled = false;
+                chatbotSend.disabled = false;
+                chatbotInput.focus();
+            }
+        }
+
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chatbot-message ${sender}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.textContent = text;
+
+            messageDiv.appendChild(bubble);
+            chatbotBody.appendChild(messageDiv);
+            chatbotBody.scrollTop = chatbotBody.scrollHeight;
+        }
+
+        chatbotSend.addEventListener('click', sendMessage);
+        chatbotInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+{% endblock %}
