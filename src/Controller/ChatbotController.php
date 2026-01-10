@@ -203,7 +203,7 @@ final class ChatbotController extends AbstractController
             ]);
         }
         // Petit easter-eggs
-        if (str_contains($message, "Resto'N")) {
+        if (str_contains($message, "resto'n")) {
             return new JsonResponse([
                 'reply' => 'La meilleure application pour les gourmands et les restaurateurs, pour vous servir !',
             ]);
@@ -228,7 +228,7 @@ final class ChatbotController extends AbstractController
         $restaurantFind = null;
 
         foreach ($restaurants as $restaurant) {
-            $restaurantName = strtolower($restaurant->getNom());
+            $restaurantName = strtolower($restaurant->getName());
 
             // On recherche si le nom du restaurant est dans le message
             if (str_contains($message, $restaurantName)) {
