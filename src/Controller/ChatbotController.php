@@ -138,9 +138,9 @@ final class ChatbotController extends AbstractController
                     • Réserver une table<br>
                     • Passer commande<br>
                     • Consulter la carte d'un restaurant<br>
-                    • Voir vos commandes et réservations<br>
-                    • Trouver l'adresse d'un restaurant<br>
-                    <br>Dites moi simplement en quoi puis-je vous aider !",
+                    • Voir vos commandes et réservations, modifier ou supprimer votre compte<br>
+                    • Trouver l'adresse ou les horaires d'un restaurant<br>
+                    <br>Dites-moi simplement en quoi puis-je vous aider !",
             ]);
         }
         if (str_contains($message, 'bonjour') || str_contains($message, 'salut')) {
