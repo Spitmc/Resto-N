@@ -15,8 +15,7 @@
         <a href="#" data-category="6" class="btn btn-secondary">Brasserie</a>
         <a href="#" data-category="7" class="btn btn-secondary">Pizzeria</a>
     </nav>
-        <div class="pt-3">
-        <ul class="restaurants list-group">
+        <ul class="restaurants list-group mt-3">
             {% for restaurant in restaurants %}
             <div class="restaurant" data-category=",{{ restaurant.categories|map(c => c.id)|join(',') }},">
                 <li class="list-group-item list-group-item-action restaurant-item">
@@ -64,5 +63,4 @@
         //On filtre pour afficher les restaurants de la category par défaut
         filtrerRestaurants(DefaultCategory);
     </script>
-    </div>
 {% endblock %}
