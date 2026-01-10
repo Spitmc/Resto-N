@@ -226,6 +226,45 @@ p {
     font-weight: bold;
 }
 
+/* Tablettes et petits écrans */
+@media (max-width: 1024px) {
+    .chatbot-window {
+        width: 18.75rem;
+        height: 28rem;
+    }
+}
+
+/* Petites tablettes */
+@media (max-width: 768px) {
+    .chatbot-window {
+        width: 16.25rem;
+        height: 25rem;
+    }
+
+    .chatbot-button {
+        width: 3.125rem;
+        height: 3.125rem;
+        font-size: 1.25rem;
+    }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .chatbot-window {
+        width: 90vw;
+        height: 70vh;
+        right: 5vw;
+        bottom: 4.5rem;
+    }
+
+    .chatbot-button {
+        width: 3rem;
+        height: 3rem;
+        bottom: 1rem;
+        right: 1rem;
+    }
+}
+
 .logo {
     max-width: 300px;
     max-height: 300px;
