@@ -153,10 +153,13 @@ final class ChatbotController extends AbstractController
                 'reply' => "Avec plaisir ! N'hésitez pas si vous avez d'autres questions.",
             ]);
         }
-        if (str_contains($message, 'Italien') || str_contains($message, 'Japonais')
-            || str_contains($message, 'Fast-Food') || str_contains($message, 'Gastronomique')
-            || str_contains($message, 'Végétarien') || str_contains($message, 'Brasserie')
-            || str_contains($message, 'Pizzeria') || str_contains($message, 'catégories')) {
+        if (str_contains($message, 'italien') || str_contains($message, 'italiens')
+            || str_contains($message, 'japonais') || str_contains($message, 'fast-food')
+            || str_contains($message, 'gastronomique') || str_contains($message, 'gastronomiques')
+            || str_contains($message, 'végétarien') || str_contains($message, 'végétariens')
+            || str_contains($message, 'brasserie') || str_contains($message, 'brasseries')
+            || str_contains($message, 'pizzeria') || str_contains($message, 'pizzerias')
+            || str_contains($message, 'catégories')) {
             // Chercher dans toutes les catégories
             $categories = $categoryRepo->findAll();
 
