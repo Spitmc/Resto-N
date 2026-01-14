@@ -18,7 +18,7 @@ final class ChatbotController extends AbstractController
     {
         $message = strtolower($request->request->get('message'));
 
-        if (str_contains($message, 'horaires')) {
+        if (str_contains($message, 'horaires') || str_contains($message, 'horaire')) {
             $restaurant = $this->findRestaurantInMessage($message, $restaurantRepo);
 
             if (!$restaurant) {
@@ -70,12 +70,12 @@ final class ChatbotController extends AbstractController
                 'reply' => "Si vous souhaitez consulter la carte du restaurant <strong>{$restaurant->getName()}</strong>, vous pouvez vous rendre sur la page du restaurant ici : <a href=\"/restaurant/{$restaurant->getId()}\" class=\"fw-bold\">{$restaurant->getName()}</a>",
             ]);
         }
-        if (str_contains($message, 'commandes')) {
+        if (str_contains($message, 'commandes') || str_contains($message, 'commande')) {
             return new JsonResponse([
                 'reply' => "Si vous souhaitez consulter vos commandes, vous pouvez vous rendre sur la page de vos commandes ici : <a href=\"/order\" class=\"fw-bold\">Commandes</a>. Attention : Vous devrez vous connecter si ce n'est pas déjà le cas.",
             ]);
         }
-        if (str_contains($message, 'réservations')) {
+        if (str_contains($message, 'réservations') || str_contains($message, 'reservation')) {
             return new JsonResponse([
                 'reply' => "Si vous souhaitez consulter vos réservations, vous pouvez vous rendre sur la page de vos réservations ici : <a href=\"/reservation\" class=\"fw-bold\">Réservations</a>. Attention : Vous devrez vous connecter si ce n'est pas déjà le cas.",
             ]);
@@ -121,12 +121,12 @@ final class ChatbotController extends AbstractController
                 'reply' => "Voici une courte présentation du restaurant {$restaurant->getName()} : <br> {$restaurant->getOpeningTime()} - {$restaurant->getClosingTime()} <br> {$restaurant->getDescription()}",
             ]);
         }
-        if (str_contains($message, 'connecter')) {
+        if (str_contains($message, 'connecter') || str_contains($message, 'connection')) {
             return new JsonResponse([
                 'reply' => 'Si vous souhaitez vous connecter, vous pouvez cliquer ici : <a href="/login" class="fw-bold">Connexion</a>',
             ]);
         }
-        if (str_contains($message, 'deconnecter')) {
+        if (str_contains($message, 'déconnecter') || str_contains($message, 'déconnexion')) {
             return new JsonResponse([
                 'reply' => 'Si vous souhaitez vous déconnecter vous pouvez simplement cliquer ici : <a href="/logout" class="fw-bold">Deconnexion</a>',
             ]);
