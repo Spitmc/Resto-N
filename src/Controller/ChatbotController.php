@@ -75,9 +75,14 @@ final class ChatbotController extends AbstractController
                 $safeHref = isset($href[1]) ? htmlspecialchars($href[1], ENT_QUOTES, 'UTF-8') : '#';
                 $safeClass = isset($class[1]) ? htmlspecialchars($class[1], ENT_QUOTES, 'UTF-8') : '';
 
-                // Vérifier que le lien est interne (commence par /)
-                if (!str_starts_with($safeHref, '/')) {
-                    $safeHref = '#'; // Bloquer les liens externes
+                // Bloquer tout ce qui ne commence pas par / OU qui contient ://
+                if (!str_starts_with($safeHref, '/') || str_contains($safeHref, '://')) {
+                    $safeHref = '#';
+                }
+
+                // Vérifier aussi les protocoles javascript:, data:, etc.
+                if (preg_match('/^(javascript|data|vbscript):/i', $safeHref)) {
+                    $safeHref = '#';
                 }
 
                 return $safeClass
