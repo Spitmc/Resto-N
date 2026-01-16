@@ -92,8 +92,35 @@
             const bubble = document.createElement('div');
             bubble.className = 'message-bubble';
 
-            bubble.innerHTML = text;
+            // Utilisation de DOMParser pour parser le HTML de manière sécurisée
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(text, 'text/html');
 
+            // Ne garder que les éléments autorisés
+            const allowedTags = ['A', 'STRONG', 'BR', 'EM'];
+            const allElements = doc.body.querySelectorAll('*');
+
+            allElements.forEach(el => {
+                if (!allowedTags.includes(el.tagName)) {
+                    el.remove();
+                }
+
+                // Pour les liens, vérifier qu'ils sont internes
+                if (el.tagName === 'A') {
+                    const href = el.getAttribute('href');
+                    if (!href || !href.startsWith('/')) {
+                        el.setAttribute('href', '#');
+                    }
+                    // Supprimer tous les attributs sauf href et class
+                    Array.from(el.attributes).forEach(attr => {
+                        if (attr.name !== 'href' && attr.name !== 'class') {
+                            el.removeAttribute(attr.name);
+                        }
+                    });
+                }
+            });
+
+            bubble.innerHTML = doc.body.innerHTML;
             messageDiv.appendChild(bubble);
             chatbotBody.appendChild(messageDiv);
             chatbotBody.scrollTop = chatbotBody.scrollHeight;
