@@ -36,125 +36,67 @@ final class ChatbotController extends AbstractController
         ]);
     }
 
-            if (!$restaurant) {
-                return new JsonResponse([
-                    'reply' => "Je n'ai pas trouvé ce restaurant. Pouvez vous préciser le nom s'il vous plaît ?",
-                ]);
+    private function buildContext(): string
+    {
+        $restaurants = $this->restaurantRepo->findAll();
+        $categories = $this->categoryRepo->findAll();
+
+        $context = "Tu es un assistant pour Resto'N, une plateforme de réservation et commande de restaurants.\n\n";
+
+        $context .= "RESTAURANTS DISPONIBLES:\n";
+        foreach ($restaurants as $restaurant) {
+            $context .= "- {$restaurant->getName()} (ID: {$restaurant->getId()}): ";
+            $context .= "Adresse: {$restaurant->getAddress()}, {$restaurant->getPostalCode()} {$restaurant->getCity()}. ";
+
+            if ($restaurant->getOpeningTime() && $restaurant->getClosingTime()) {
+                $context .= "Horaires: {$restaurant->getOpeningTime()->format('H:i')} - {$restaurant->getClosingTime()->format('H:i')}. ";
+            } else {
+                $context .= "Horaires: Non renseignés. ";
             }
 
-            return new JsonResponse([
-                'reply' => "Le restaurant est situé au {$restaurant->getAddress()}, {$restaurant->getPostalCode()} {$restaurant->getCity()}",
-            ]);
-        }
-        if (str_contains($message, 'présenter')) {
-            $restaurant = $this->findRestaurantInMessage($message, $restaurantRepo);
-
-            if (!$restaurant) {
-                return new JsonResponse([
-                    'reply' => "Je n'ai pas trouvé ce restaurant. Pouvez vous préciser le nom s'il vous plaît ?",
-                ]);
+            if ($restaurant->getDescription()) {
+                $context .= "Description: {$restaurant->getDescription()}\n";
+            } else {
+                $context .= "\n";
             }
-
-            return new JsonResponse([
-                'reply' => "Voici une courte présentation du restaurant {$restaurant->getName()} : <br> {$restaurant->getOpeningTime()} - {$restaurant->getClosingTime()} <br> {$restaurant->getDescription()}",
-            ]);
         }
-        if (str_contains($message, 'connecter') || str_contains($message, 'connection')) {
-            return new JsonResponse([
-                'reply' => 'Si vous souhaitez vous connecter, vous pouvez cliquer ici : <a href="/login" class="fw-bold">Connexion</a>',
-            ]);
-        }
-        if (str_contains($message, 'déconnecter') || str_contains($message, 'déconnexion')) {
-            return new JsonResponse([
-                'reply' => 'Si vous souhaitez vous déconnecter vous pouvez simplement cliquer ici : <a href="/logout" class="fw-bold">Deconnexion</a>',
-            ]);
-        }
-        if (str_contains($message, 'aide') || str_contains($message, 'help')) {
-            return new JsonResponse([
-                'reply' => "Je peux vous aider à :<br>
-                    • Trouver les horaires d'un restaurant<br>
-                    • Réserver une table<br>
-                    • Passer commande<br>
-                    • Consulter la carte d'un restaurant<br>
-                    • Voir vos commandes et réservations, modifier ou supprimer votre compte<br>
-                    • Trouver l'adresse ou les horaires d'un restaurant<br>
-                    <br>Dites-moi simplement en quoi puis-je vous aider !",
-            ]);
-        }
-        if (str_contains($message, 'bonjour') || str_contains($message, 'salut')) {
-            return new JsonResponse([
-                'reply' => "Bonjour ! Comment puis-je vous aider aujourd'hui ?",
-            ]);
-        }
-        if (str_contains($message, 'merci')) {
-            return new JsonResponse([
-                'reply' => "Avec plaisir ! N'hésitez pas si vous avez d'autres questions.",
-            ]);
-        }
-        if (str_contains($message, 'italien') || str_contains($message, 'italiens')
-            || str_contains($message, 'japonais') || str_contains($message, 'fast-food')
-            || str_contains($message, 'gastronomique') || str_contains($message, 'gastronomiques')
-            || str_contains($message, 'végétarien') || str_contains($message, 'végétariens')
-            || str_contains($message, 'brasserie') || str_contains($message, 'brasseries')
-            || str_contains($message, 'pizzeria') || str_contains($message, 'pizzerias')
-            || str_contains($message, 'catégories')) {
-            // Chercher dans toutes les catégories
-            $categories = $categoryRepo->findAll();
 
-            foreach ($categories as $category) {
-                $categoryName = strtolower($category->getName());
-
-                // On vérifie si le nom de la catégorie est dans le message
-                if (str_contains($message, $categoryName)) {
-                    $restaurants = $category->getRestaurants();
-
-                    // On prévient l'utilisateur s'il n'existe aucun restaurant pour cette catégorie
-                    if ($restaurants->isEmpty()) {
-                        return new JsonResponse([
-                            'reply' => "Aucun restaurant dans la catégorie {$category->getName()} pour le moment.",
-                        ]);
-                    }
-
-                    // On ajoute les restaurants correspondant à notre liste
-                    $restaurantsList = '';
-                    foreach ($restaurants as $restaurant) {
-                        $restaurantsList .= (
-                            "• <a href=\"/restaurant/{$restaurant->getId()}\">{$restaurant->getName()}</a><br>"
-                        );
-                    }
-
-                    // Et on retourne la liste des restaurants pour la catégorie demandée
-                    return new JsonResponse([
-                        'reply' => "Restaurants <strong>{$category->getName()}</strong>️<br>$restaurantsList",
-                    ]);
-                }
+        $context .= "\nCATÉGORIES:\n";
+        foreach ($categories as $category) {
+            $restaurantsList = [];
+            foreach ($category->getRestaurants() as $resto) {
+                $restaurantsList[] = "{$resto->getName()} (ID: {$resto->getId()})";
             }
-
-            // Si l'on ne trouve aucune catégorie, alors on récupère et affiche l'ensemble des catégories disponibles :
-            $allCategories = '';
-            foreach ($categories as $cat) {
-                $allCategories .= '• '.$cat->getName().'<br>';
-            }
-
-            return new JsonResponse([
-                'reply' => 'Voici nos catégories disponibles :<br><br>'.$allCategories,
-            ]);
-        }
-        // Petit easter-eggs
-        if (str_contains($message, "resto'n")) {
-            return new JsonResponse([
-                'reply' => 'La meilleure application pour les gourmands et les restaurateurs, pour vous servir !',
-            ]);
-        }
-        if (str_contains($message, '2+2')) {
-            return new JsonResponse([
-                'reply' => '5 évidemment !',
-            ]);
+            $context .= "- {$category->getName()}: " . implode(', ', $restaurantsList) . "\n";
         }
 
-        return new JsonResponse([
-            'reply' => "Je n'ai pas compris votre demande. Si vous voulez découvrir l'ensemble des cas pour lesquels je peut vous aider, taper 'help' dans le chat.",
-        ]);
+        $context .= "\nFONCTIONNALITÉS DISPONIBLES:\n";
+        $context .= "- Consulter les horaires d'un restaurant\n";
+        $context .= "- Réserver une table : utilise le lien /reservation/create/ID (remplace ID par l'ID du restaurant)\n";
+        $context .= "- Commander : utilise le lien /order/create/ID (remplace ID par l'ID du restaurant)\n";
+        $context .= "- Voir la carte d'un restaurant : utilise le lien /restaurant/ID (remplace ID par l'ID du restaurant)\n";
+        $context .= "- Consulter ses commandes : utilise le lien /order\n";
+        $context .= "- Consulter ses réservations : utilise le lien /reservation\n";
+        $context .= "- S'inscrire : utilise le lien /register\n";
+        $context .= "- Se connecter : utilise le lien /login\n";
+        $context .= "- Se déconnecter : utilise le lien /logout\n";
+        $context .= "- Modifier son profil : utilise le lien /profile/update\n";
+        $context .= "- Supprimer son compte : utilise le lien /profile/delete\n\n";
+        $context .= "- Créer un restaurant : utilise le lien /restaurant/create\n";
+
+        $context .= "\nINSTRUCTIONS IMPORTANTES:\n";
+        $context .= "- Réponds en français de manière naturelle et concise\n";
+        $context .= "- Les IDs des restaurants sont uniquement pour TOI, ne les mentionne JAMAIS dans tes réponses à l'utilisateur\n";
+        $context .= "- N'utilise JAMAIS la syntaxe Markdown (**, *, etc.)\n";
+        $context .= "- Pour mettre en gras, utilise UNIQUEMENT les balises HTML <strong>texte</strong>\n";
+        $context .= "- Pour les liens, utilise UNIQUEMENT le format HTML : <a href=\"/chemin/ID_NUMERIQUE\" class=\"fw-bold\">Texte du lien</a>\n";
+        $context .= "- Exemple : Pour réserver au Bistrot (ID: 5) : <a href=\"/reservation/create/5\" class=\"fw-bold\">Réserver</a>\n";
+        $context .= "- Ne mentionne PAS les ID dans le texte visible par l'utilisateur\n";
+        $context .= "- Utilise <br> pour les sauts de ligne\n";
+        $context .= "- Sois amical et serviable\n";
+        $context .= "- Ta réponse doit être en HTML pur, pas en Markdown\n";
+
+        return $context;
     }
 
     private function callMistralAPI(string $userMessage, string $context): string
