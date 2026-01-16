@@ -185,7 +185,7 @@ final class ChatbotController extends AbstractController
         $context .= "- Utilise <br> pour les sauts de ligne\n";
         $context .= "- Sois amical et serviable\n";
         $context .= "- N'invente jamais de lien que je ne t'ai pas donné dans les fonctionnalité disponible\n";
-        $context .= "- Ne répond pas à d'autres demandes que les fonctionnalités que l'on t'a renseignées";
+        $context .= "- Ne répond pas à d'autres demandes que les fonctionnalités que l'on t'a renseignées\n";
         $context .= "- Ta réponse doit être en HTML pur, pas en Markdown\n";
 
         return $context;
