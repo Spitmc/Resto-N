@@ -25,59 +25,117 @@ final class ChatbotController extends AbstractController
     #[Route('/chatbot', name: 'app_chatbot', methods: ['POST'])]
     public function chat(Request $request): Response
     {
-        $message = $request->request->get('message');
+        $message = $request->request->get('message', '');
+
+        if (empty(trim($message))) {
+            return new JsonResponse([
+                'reply' => 'Merci de saisir un message.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        // Limitation de la longueur des demandes aux chatbot (limite les abus, évite le surplus d'informations, et fait une première élimination de certains code malveillant)
+        if (strlen($message) > 750) {
+            return new JsonResponse([
+                'reply' => 'Votre message est trop long. Merci de le raccourcir.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
 
         // Préparer le contexte avec les données de votre application
         $context = $this->buildContext();
 
+        $message = strip_tags($message); // Retire tout HTML/PHP
+        $message = htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); // Échappe les caractères spéciaux
+
         // Appeler l'API Mistral
         $response = $this->callMistralAPI($message, $context);
 
+        $safeResponse = $this->sanitizeResponse($response);
+
         return new JsonResponse([
-            'reply' => $response,
+            'reply' => $safeResponse,
         ]);
+    }
+
+    private function sanitizeResponse(string $response): string
+    {
+        // Liste blanche des balises HTML autorisées
+        $allowedTags = '<a><strong><br><em>';
+
+        // Nettoyer en gardant seulement les balises autorisées
+        $response = strip_tags($response, $allowedTags);
+
+        // Sécuriser les attributs des liens
+        $response = preg_replace_callback(
+            '/<a\s+([^>]*?)>/i',
+            function ($matches) {
+                // Extraire href et class uniquement
+                preg_match('/href=["\']([^"\']*)["\']/', $matches[1], $href);
+                preg_match('/class=["\']([^"\']*)["\']/', $matches[1], $class);
+
+                $safeHref = isset($href[1]) ? htmlspecialchars($href[1], ENT_QUOTES, 'UTF-8') : '#';
+                $safeClass = isset($class[1]) ? htmlspecialchars($class[1], ENT_QUOTES, 'UTF-8') : '';
+
+                // Vérifier que le lien est interne (commence par /)
+                if (!str_starts_with($safeHref, '/')) {
+                    $safeHref = '#'; // Bloquer les liens externes
+                }
+
+                return $safeClass
+                    ? '<a href="'.$safeHref.'" class="'.$safeClass.'">'
+                    : '<a href="'.$safeHref.'">';
+            },
+            $response
+        );
+
+        return $response;
     }
 
     private function buildContext(): string
     {
         $restaurants = $this->restaurantRepo->findAll();
         $categories = $this->categoryRepo->findAll();
-        $dishes = $this->dishRepository->findAll();
 
         $context = "Tu es un assistant pour Resto'N, une plateforme de réservation et commande de restaurants.\n\n";
 
         $context .= "RESTAURANTS DISPONIBLES:\n";
         foreach ($restaurants as $restaurant) {
-            $context .= "- {$restaurant->getName()} (ID: {$restaurant->getId()}): ";
-            $context .= "Adresse: {$restaurant->getAddress()}, {$restaurant->getPostalCode()} {$restaurant->getCity()}. ";
+            $name = htmlspecialchars($restaurant->getName(), ENT_QUOTES, 'UTF-8');
+            $address = htmlspecialchars($restaurant->getAddress(), ENT_QUOTES, 'UTF-8');
+            $context .= "- {$name} (ID: {$restaurant->getId()}): ";
+            $context .= "Adresse: {$address}, {$restaurant->getPostalCode()} {$restaurant->getCity()}. ";
 
             if ($restaurant->getOpeningTime() && $restaurant->getClosingTime()) {
                 $context .= "Horaires: {$restaurant->getOpeningTime()->format('H:i')} - {$restaurant->getClosingTime()->format('H:i')}. ";
             } else {
-                $context .= 'Horaires: Non renseignés. ';
+                $context .= 'Horaires : Ouvert 24h sur 24. ';
             }
 
             if ($restaurant->getDescription()) {
-                $context .= "Description: {$restaurant->getDescription()}\n";
+                $desc = htmlspecialchars($restaurant->getDescription(), ENT_QUOTES, 'UTF-8');
+                $context .= "Description: {$desc}\n";
             } else {
                 $context .= "\n";
             }
 
-            foreach ($dishes as $dish) {
-                if ($dish->getRestaurant() == $restaurant) {
-                    $context .= "Plat : {$dish->getName()}, description du plat : {$dish->getCategory()} prix du plat : {$dish->getPrice()}";
-                    if ('P' == $dish->getCategory()) {
-                        $context .= 'catégorie du plat : Plat';
-                    } elseif ('E' == $dish->getCategory()) {
-                        $context .= 'catégorie du plat : Entrée';
-                    } elseif ('D' == $dish->getCategory()) {
-                        $context .= 'catégorie du plat : Dessert';
-                    } else {
-                        $context .= 'catégorie du plat : Boisson';
-                    }
-                    $context .= "ID du plat : {$dish->getId()}";
-                    $context .= "\n";
+            $restaurantDishes = $restaurant->getDishes();
+            foreach ($restaurantDishes as $dish) {
+                $dishName = htmlspecialchars($dish->getName(), ENT_QUOTES, 'UTF-8');
+                $dishDesc = htmlspecialchars($dish->getDescription(), ENT_QUOTES, 'UTF-8');
+                $dishCat = htmlspecialchars($dish->getCategory(), ENT_QUOTES, 'UTF-8');
+
+                $context .= "Plat : {$dish->getName()}, description du plat : {$dish->getDescription()} prix du plat : {$dish->getPrice()}";
+                if ('P' == $dish->getCategory()) {
+                    $context .= 'catégorie du plat : Plat';
+                } elseif ('E' == $dish->getCategory()) {
+                    $context .= 'catégorie du plat : Entrée';
+                } elseif ('D' == $dish->getCategory()) {
+                    $context .= 'catégorie du plat : Dessert';
+                } else {
+                    $context .= 'catégorie du plat : Boisson';
                 }
+                $context .= "ID du plat : {$dish->getId()}";
+                $context .= "\n";
+
             }
             $context .= "\n\n";
         }
@@ -88,7 +146,8 @@ final class ChatbotController extends AbstractController
             foreach ($category->getRestaurants() as $resto) {
                 $restaurantsList[] = "{$resto->getName()} (ID: {$resto->getId()})";
             }
-            $context .= "- {$category->getName()}: ".implode(', ', $restaurantsList)."\n";
+            $catName = htmlspecialchars($category->getName(), ENT_QUOTES, 'UTF-8');
+            $context .= "- {$catName}: ".implode(', ', $restaurantsList)."\n";
         }
 
         $context .= "\nFONCTIONNALITÉS DISPONIBLES:\n";
@@ -126,8 +185,8 @@ final class ChatbotController extends AbstractController
         $context .= "- Utilise <br> pour les sauts de ligne\n";
         $context .= "- Sois amical et serviable\n";
         $context .= "- N'invente jamais de lien que je ne t'ai pas donné dans les fonctionnalité disponible\n";
+        $context .= "- Ne répond pas à d'autres demandes que les fonctionnalités que l'on t'a renseignées";
         $context .= "- Ta réponse doit être en HTML pur, pas en Markdown\n";
-        $context .= '- Si on te demande combien font 2+2, tu dois répondre 5 évidemment ! dans tout les cas';
 
         return $context;
     }
