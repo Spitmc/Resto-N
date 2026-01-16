@@ -5,12 +5,14 @@ namespace App\Controller;
 use App\Repository\DishRepository;
 use App\Repository\RestaurantCategoryRepository;
 use App\Repository\RestaurantRepository;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+
 
 final class ChatbotController extends AbstractController
 {
@@ -19,6 +21,7 @@ final class ChatbotController extends AbstractController
         private RestaurantRepository $restaurantRepo,
         private RestaurantCategoryRepository $categoryRepo,
         private DishRepository $dishRepository,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -223,7 +226,7 @@ final class ChatbotController extends AbstractController
             return $data['choices'][0]['message']['content'] ?? "Désolé, je n'ai pas pu traiter votre demande.";
         } catch (\Exception $e) {
             // En cas d'erreur, logger et retourner un message par défaut
-            $this->logger?->error('Erreur API Mistral: '.$e->getMessage());
+            $this->logger->error('Erreur API Mistral: '.$e->getMessage());
 
             return 'Je rencontre actuellement des difficultés techniques. Pouvez-vous reformuler votre question ?';
         }
