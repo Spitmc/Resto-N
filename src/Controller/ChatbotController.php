@@ -48,8 +48,6 @@ final class ChatbotController extends AbstractController
         // Préparer le contexte avec les données de votre application
         $context = $this->buildContext($message);
 
-        $message = strip_tags($message); // Retire tout HTML/PHP
-        $message = htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); // Échappe les caractères spéciaux
 
         // Appeler l'API Mistral
         $response = $this->callMistralAPI($message, $context);
@@ -116,6 +114,10 @@ final class ChatbotController extends AbstractController
         foreach ($restaurants as $restaurant) {
             if (false !== stripos($message, $restaurant->getName())) {
                 $restaurantsMessageList[] = $restaurant;
+            } elseif (str_contains($message, 'ville')) {
+                if (false !== stripos($message, $restaurant->getCity())) {
+                    $restaurantsMessageList[] = $restaurant;
+                }
             }
         }
 
@@ -177,6 +179,7 @@ final class ChatbotController extends AbstractController
 
         $context .= "\nFONCTIONNALITÉS DISPONIBLES:\n";
         $context .= "- Consulter les horaires d'un restaurant\n";
+        $context .= "- Donner les restaurants d'une ville demandée (pour cela, vérifie la ville des restaurants que tu connais. Si tu n'en connais aucun, répond qu'il n'y en a pas.)\n";
         $context .= "- Voir tous les restaurants : utilise le lien /restaurant\n";
         $context .= "- Consulter son profil : utilise le lien /profile\n";
         $context .= "- Donner les plats d'un restaurant ainsi que la description, catégorie ou prix d'un plat du restaurant (Les prix sont en euros)\n";
