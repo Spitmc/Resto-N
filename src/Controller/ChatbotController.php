@@ -35,6 +35,9 @@ final class ChatbotController extends AbstractController
             ], Response::HTTP_BAD_REQUEST);
         }
 
+        $message = strip_tags($message); // Retire tout HTML/PHP
+        $message = htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); // Échappe les caractères spéciaux
+
         // Limitation de la longueur des demandes aux chatbot (limite les abus, évite le surplus d'informations, et fait une première élimination de certains code malveillant)
         if (strlen($message) > 750) {
             return new JsonResponse([
@@ -60,30 +63,43 @@ final class ChatbotController extends AbstractController
 
     private function sanitizeResponse(string $response): string
     {
-        $response = strip_tags($response);
+        // Liste blanche des balises HTML autorisées
+        $allowedTags = '<a><strong><br><em>';
+
+        // Nettoyer en gardant seulement les balises autorisées
+        $response = strip_tags($response, $allowedTags);
+
+        // Liste blanche des classes CSS autorisées (uniquement Bootstrap utilisées par Mistral)
+        $allowedClasses = ['fw-bold', 'text-primary', 'text-secondary', 'btn', 'btn-link'];
 
         // Sécuriser les attributs des liens
         $response = preg_replace_callback(
             '/<a\s+([^>]*?)>/i',
-            function ($matches) {
-                // Extraire href et class uniquement
+            function ($matches) use ($allowedClasses) {
                 preg_match('/href=["\']([^"\']*)["\']/', $matches[1], $href);
                 preg_match('/class=["\']([^"\']*)["\']/', $matches[1], $class);
 
                 $safeHref = isset($href[1]) ? htmlspecialchars($href[1], ENT_QUOTES, 'UTF-8') : '#';
-                $safeClass = isset($class[1]) ? htmlspecialchars($class[1], ENT_QUOTES, 'UTF-8') : '';
+                $safeClass = '';
 
-                // Bloquer tout ce qui ne commence pas par / OU qui contient ://
+                // Valider la classe contre la liste blanche
+                if (isset($class[1])) {
+                    $classes = explode(' ', $class[1]);
+                    $validClasses = array_filter($classes, fn($c) => in_array(trim($c), $allowedClasses));
+                    $safeClass = implode(' ', $validClasses);
+                }
+
+                // Vérifier que le lien est interne ET sans protocole externe
                 if (!str_starts_with($safeHref, '/') || str_contains($safeHref, '://')) {
                     $safeHref = '#';
                 }
 
-                // Vérifier aussi les protocoles javascript:, data:, etc.
-                if (preg_match('/^(javascript|data|vbscript):/i', $safeHref)) {
+                // Bloquer les protocoles dangereux
+                if (preg_match('/^(javascript|data|vbscript|file):/i', $safeHref)) {
                     $safeHref = '#';
                 }
 
-                return $safeClass
+                return !empty($safeClass)
                     ? '<a href="'.$safeHref.'" class="'.$safeClass.'">'
                     : '<a href="'.$safeHref.'">';
             },
