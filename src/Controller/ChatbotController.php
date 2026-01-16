@@ -93,6 +93,9 @@ final class ChatbotController extends AbstractController
 
         $context .= "\nFONCTIONNALITÉS DISPONIBLES:\n";
         $context .= "- Consulter les horaires d'un restaurant\n";
+        $context .= "- Voir tous les restaurants : utilise le lien /restaurant\n";
+        $context .= "- Consulter son profil : utilise le lien /profile\n";
+        $context .= "- Donner les plats d'un restaurant ainsi que la description, catégorie ou prix d'un plat du restaurant (Les prix sont en euros)\n";
         $context .= "- Réserver une table : utilise le lien /reservation/create/ID (remplace ID par l'ID du restaurant)\n";
         $context .= "- Commander : utilise le lien /order/create/ID (remplace ID par l'ID du restaurant)\n";
         $context .= "- Voir la carte d'un restaurant : utilise le lien /restaurant/ID (remplace ID par l'ID du restaurant)\n";
