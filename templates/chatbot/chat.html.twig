@@ -121,6 +121,9 @@
             });
 
             bubble.innerHTML = doc.body.innerHTML;
+            if (sender === 'user'){
+                bubble.textContent = text;
+            }
             messageDiv.appendChild(bubble);
             chatbotBody.appendChild(messageDiv);
             chatbotBody.scrollTop = chatbotBody.scrollHeight;
