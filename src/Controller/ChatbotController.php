@@ -58,11 +58,8 @@ final class ChatbotController extends AbstractController
 
     private function sanitizeResponse(string $response): string
     {
-        // Liste blanche des balises HTML autorisées
-        $allowedTags = '<a><strong><br><em>';
 
-        // Nettoyer en gardant seulement les balises autorisées
-        $response = strip_tags($response, $allowedTags);
+        $response = strip_tags($response);
 
         // Sécuriser les attributs des liens
         $response = preg_replace_callback(
