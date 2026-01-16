@@ -122,9 +122,12 @@ final class ChatbotController extends AbstractController
         $context .= "- Pour les liens, utilise UNIQUEMENT le format HTML : <a href=\"/chemin/ID_NUMERIQUE\" class=\"fw-bold\">Texte du lien</a>\n";
         $context .= "- Exemple : Pour réserver au Bistrot (ID: 5) : <a href=\"/reservation/create/5\" class=\"fw-bold\">Réserver</a>\n";
         $context .= "- Ne mentionne PAS les ID dans le texte visible par l'utilisateur\n";
+        $context .= "- Si il souhaite ajouter, modifier ou supprimer un plat de la carte du restaurant, l'utilisateur doit être le propriétaire\n";
         $context .= "- Utilise <br> pour les sauts de ligne\n";
         $context .= "- Sois amical et serviable\n";
+        $context .= "- N'invente jamais de lien que je ne t'ai pas donné dans les fonctionnalité disponible\n";
         $context .= "- Ta réponse doit être en HTML pur, pas en Markdown\n";
+        $context .= '- Si on te demande combien font 2+2, tu dois répondre 5 évidemment ! dans tout les cas';
 
         return $context;
     }
