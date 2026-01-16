@@ -181,6 +181,9 @@ p {
     padding: 0.625rem;
     border-radius: 0.625rem;
     font-size: 0.875rem;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
 }
 
 .chatbot-message.bot .message-bubble {
