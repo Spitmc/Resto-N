@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Entity\Restaurant;
 use App\Repository\RestaurantCategoryRepository;
 use App\Repository\RestaurantRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -14,90 +13,28 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class ChatbotController extends AbstractController
 {
+    public function __construct(
+        private HttpClientInterface $httpClient,
+        private RestaurantRepository $restaurantRepo,
+        private RestaurantCategoryRepository $categoryRepo,
+    ) {
+    }
+
     #[Route('/chatbot', name: 'app_chatbot', methods: ['POST'])]
-    public function chat(Request $request, RestaurantRepository $restaurantRepo, RestaurantCategoryRepository $categoryRepo): Response
+    public function chat(Request $request): Response
     {
-        $message = strtolower($request->request->get('message'));
+        $message = $request->request->get('message');
 
-        if (str_contains($message, 'horaires') || str_contains($message, 'horaire')) {
-            $restaurant = $this->findRestaurantInMessage($message, $restaurantRepo);
+        // Préparer le contexte avec les données de votre application
+        $context = $this->buildContext();
 
-            if (!$restaurant) {
-                return new JsonResponse([
-                    'reply' => "Je n'ai pas trouvé ce restaurant. Pouvez vous préciser le nom s'il vous plaît ?",
-                ]);
-            }
+        // Appeler l'API Mistral
+        $response = $this->callMistralAPI($message, $context);
 
-            return new JsonResponse([
-                'reply' => "Le restaurant {$restaurant->getName()} ouvre à {$restaurant->getOpeningTime()->format('H:i')} et ferme à {$restaurant->getClosingTime()->format('H:i')}",
-            ]);
-        }
-        if (str_contains($message, 'commander')) {
-            $restaurant = $this->findRestaurantInMessage($message, $restaurantRepo);
-
-            if (!$restaurant) {
-                return new JsonResponse([
-                    'reply' => "Je n'ai pas trouvé ce restaurant. Pouvez vous préciser le nom s'il vous plaît ?",
-                ]);
-            }
-
-            return new JsonResponse([
-                'reply' => "Si vous souhaitez passer commande au restaurant <strong>{$restaurant->getName()}</strong>, vous pouvez vous rendre ici : <a href=\"/order/create/{$restaurant->getId()}\" class=\"fw-bold\">Commander</a>",
-            ]);
-        }
-        if (str_contains($message, 'réserver')) {
-            $restaurant = $this->findRestaurantInMessage($message, $restaurantRepo);
-
-            if (!$restaurant) {
-                return new JsonResponse([
-                    'reply' => "Je n'ai pas trouvé ce restaurant. Pouvez vous préciser le nom s'il vous plaît ?",
-                ]);
-            }
-
-            return new JsonResponse([
-                'reply' => "Si vous souhaitez réserver une table pour le restaurant <strong>{$restaurant->getName()}</strong>, vous pouvez vous rendre ici : <a href=\"/reservation/create/{$restaurant->getId()}\" class=\"fw-bold\">Réserver</a>",
-            ]);
-        }
-        if (str_contains($message, 'carte')) {
-            $restaurant = $this->findRestaurantInMessage($message, $restaurantRepo);
-
-            if (!$restaurant) {
-                return new JsonResponse([
-                    'reply' => "Je n'ai pas trouvé ce restaurant. Pouvez vous préciser le nom s'il vous plaît ?",
-                ]);
-            }
-
-            return new JsonResponse([
-                'reply' => "Si vous souhaitez consulter la carte du restaurant <strong>{$restaurant->getName()}</strong>, vous pouvez vous rendre sur la page du restaurant ici : <a href=\"/restaurant/{$restaurant->getId()}\" class=\"fw-bold\">{$restaurant->getName()}</a>",
-            ]);
-        }
-        if (str_contains($message, 'commandes') || str_contains($message, 'commande')) {
-            return new JsonResponse([
-                'reply' => "Si vous souhaitez consulter vos commandes, vous pouvez vous rendre sur la page de vos commandes ici : <a href=\"/order\" class=\"fw-bold\">Commandes</a>. Attention : Vous devrez vous connecter si ce n'est pas déjà le cas.",
-            ]);
-        }
-        if (str_contains($message, 'réservations') || str_contains($message, 'reservation')) {
-            return new JsonResponse([
-                'reply' => "Si vous souhaitez consulter vos réservations, vous pouvez vous rendre sur la page de vos réservations ici : <a href=\"/reservation\" class=\"fw-bold\">Réservations</a>. Attention : Vous devrez vous connecter si ce n'est pas déjà le cas.",
-            ]);
-        }
-        if (str_contains($message, 'modifier')) {
-            return new JsonResponse([
-                'reply' => 'Si vous souhaitez modifier votre profil, vous pouvez vous rendre sur la page de modification ici : <a href="/profile/update" class="fw-bold">Modifier</a>',
-            ]);
-        }
-        if (str_contains($message, 'supprimer')) {
-            return new JsonResponse([
-                'reply' => 'Si vous souhaitez supprimer votre profil, vous pouvez vous rendre sur la page de suppression ici : <a href="/profile/delete" class="">Supprimer</a>',
-            ]);
-        }
-        if (str_contains($message, 'inscrire')) {
-            return new JsonResponse([
-                'reply' => "Si vous souhaitez vous inscrire sur Resto'N, vous pouvez vous rendre ici : <a href=\"/register\" class=\"fw-bold\">Inscription</a>",
-            ]);
-        }
-        if (str_contains($message, 'adresse')) {
-            $restaurant = $this->findRestaurantInMessage($message, $restaurantRepo);
+        return new JsonResponse([
+            'reply' => $response,
+        ]);
+    }
 
             if (!$restaurant) {
                 return new JsonResponse([
@@ -220,23 +157,39 @@ final class ChatbotController extends AbstractController
         ]);
     }
 
-    private function findRestaurantInMessage(string $message, RestaurantRepository $repo): ?Restaurant
+    private function callMistralAPI(string $userMessage, string $context): string
     {
-        // Récupérer tous les restaurants
-        $restaurants = $repo->findAll();
+        try {
+            $response = $this->httpClient->request('POST', 'https://api.mistral.ai/v1/chat/completions', [
+                'headers' => [
+                    'Content-Type' => 'application/json',
+                    'Authorization' => 'Bearer '.$_ENV['MISTRAL_API_KEY'],
+                ],
+                'json' => [
+                    'model' => 'mistral-small-latest', // ou 'mistral-medium-latest'
+                    'messages' => [
+                        [
+                            'role' => 'system',
+                            'content' => $context,
+                        ],
+                        [
+                            'role' => 'user',
+                            'content' => $userMessage,
+                        ],
+                    ],
+                    'temperature' => 0.7,
+                    'max_tokens' => 500,
+                ],
+            ]);
 
-        $message = strtolower($message);
-        $restaurantFind = null;
+            $data = $response->toArray();
 
-        foreach ($restaurants as $restaurant) {
-            $restaurantName = strtolower($restaurant->getName());
+            return $data['choices'][0]['message']['content'] ?? "Désolé, je n'ai pas pu traiter votre demande.";
+        } catch (\Exception $e) {
+            // En cas d'erreur, logger et retourner un message par défaut
+            $this->logger?->error('Erreur API Mistral: '.$e->getMessage());
 
-            // On recherche si le nom du restaurant est dans le message
-            if (str_contains($message, $restaurantName)) {
-                $restaurantFind = $restaurant;
-            }
+            return 'Je rencontre actuellement des difficultés techniques. Pouvez-vous reformuler votre question ?';
         }
-
-        return $restaurantFind;
     }
 }
