@@ -13,7 +13,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-
 final class ChatbotController extends AbstractController
 {
     public function __construct(
@@ -44,7 +43,7 @@ final class ChatbotController extends AbstractController
         }
 
         // Préparer le contexte avec les données de votre application
-        $context = $this->buildContext();
+        $context = $this->buildContext($message);
 
         $message = strip_tags($message); // Retire tout HTML/PHP
         $message = htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); // Échappe les caractères spéciaux
@@ -61,7 +60,6 @@ final class ChatbotController extends AbstractController
 
     private function sanitizeResponse(string $response): string
     {
-
         $response = strip_tags($response);
 
         // Sécuriser les attributs des liens
@@ -95,15 +93,22 @@ final class ChatbotController extends AbstractController
         return $response;
     }
 
-    private function buildContext(): string
+    private function buildContext(string $message): string
     {
+        $restaurantsMessageList = [];
         $restaurants = $this->restaurantRepo->findAll();
+        foreach ($restaurants as $restaurant) {
+            if (false !== stripos($message, $restaurant->getName())) {
+                $restaurantsMessageList[] = $restaurant;
+            }
+        }
+
         $categories = $this->categoryRepo->findAll();
 
         $context = "Tu es un assistant pour Resto'N, une plateforme de réservation et commande de restaurants.\n\n";
 
         $context .= "RESTAURANTS DISPONIBLES:\n";
-        foreach ($restaurants as $restaurant) {
+        foreach ($restaurantsMessageList as $restaurant) {
             $name = htmlspecialchars($restaurant->getName(), ENT_QUOTES, 'UTF-8');
             $address = htmlspecialchars($restaurant->getAddress(), ENT_QUOTES, 'UTF-8');
             $context .= "- {$name} (ID: {$restaurant->getId()}): ";
@@ -140,7 +145,6 @@ final class ChatbotController extends AbstractController
                 }
                 $context .= "ID du plat : {$dish->getId()}";
                 $context .= "\n";
-
             }
             $context .= "\n\n";
         }
