@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Repository\DishRepository;
 use App\Repository\RestaurantCategoryRepository;
 use App\Repository\RestaurantRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,6 +18,7 @@ final class ChatbotController extends AbstractController
         private HttpClientInterface $httpClient,
         private RestaurantRepository $restaurantRepo,
         private RestaurantCategoryRepository $categoryRepo,
+        private DishRepository $dishRepository,
     ) {
     }
 
@@ -40,6 +42,7 @@ final class ChatbotController extends AbstractController
     {
         $restaurants = $this->restaurantRepo->findAll();
         $categories = $this->categoryRepo->findAll();
+        $dishes = $this->dishRepository->findAll();
 
         $context = "Tu es un assistant pour Resto'N, une plateforme de réservation et commande de restaurants.\n\n";
 
@@ -51,7 +54,7 @@ final class ChatbotController extends AbstractController
             if ($restaurant->getOpeningTime() && $restaurant->getClosingTime()) {
                 $context .= "Horaires: {$restaurant->getOpeningTime()->format('H:i')} - {$restaurant->getClosingTime()->format('H:i')}. ";
             } else {
-                $context .= "Horaires: Non renseignés. ";
+                $context .= 'Horaires: Non renseignés. ';
             }
 
             if ($restaurant->getDescription()) {
@@ -59,6 +62,24 @@ final class ChatbotController extends AbstractController
             } else {
                 $context .= "\n";
             }
+
+            foreach ($dishes as $dish) {
+                if ($dish->getRestaurant() == $restaurant) {
+                    $context .= "Plat : {$dish->getName()}, description du plat : {$dish->getCategory()} prix du plat : {$dish->getPrice()}";
+                    if ('P' == $dish->getCategory()) {
+                        $context .= 'catégorie du plat : Plat';
+                    } elseif ('E' == $dish->getCategory()) {
+                        $context .= 'catégorie du plat : Entrée';
+                    } elseif ('D' == $dish->getCategory()) {
+                        $context .= 'catégorie du plat : Dessert';
+                    } else {
+                        $context .= 'catégorie du plat : Boisson';
+                    }
+                    $context .= "ID du plat : {$dish->getId()}";
+                    $context .= "\n";
+                }
+            }
+            $context .= "\n\n";
         }
 
         $context .= "\nCATÉGORIES:\n";
@@ -67,7 +88,7 @@ final class ChatbotController extends AbstractController
             foreach ($category->getRestaurants() as $resto) {
                 $restaurantsList[] = "{$resto->getName()} (ID: {$resto->getId()})";
             }
-            $context .= "- {$category->getName()}: " . implode(', ', $restaurantsList) . "\n";
+            $context .= "- {$category->getName()}: ".implode(', ', $restaurantsList)."\n";
         }
 
         $context .= "\nFONCTIONNALITÉS DISPONIBLES:\n";
@@ -83,6 +104,12 @@ final class ChatbotController extends AbstractController
         $context .= "- Modifier son profil : utilise le lien /profile/update\n";
         $context .= "- Supprimer son compte : utilise le lien /profile/delete\n\n";
         $context .= "- Créer un restaurant : utilise le lien /restaurant/create\n";
+        $context .= "- Mettre à jour ou Modifier son restaurant : utiliser le lien /restaurant/ID/update (remplace ID par l'ID du restaurant)\n";
+        $context .= "- Supprimer son restaurant : utiliser le lien /restaurant/ID/delete (remplace ID par l'ID du restaurant)\n";
+        $context .= "- Gérer son restaurant : utiliser le lien /restaurant/ID/manage (remplace ID par l'ID du restaurant)\n";
+        $context .= "- Créer un plat : utilise le lien /restaurant/ID/dish/create (remplace ID par l'ID du restaurant)\n";
+        $context .= "- Modifier un plat : utilise le lien /dish/ID/update (remplace ID par l'ID du plat à modifier)\n";
+        $context .= "- Supprimer un plat : utilise le lien /dish/ID/delete (remplace ID par l'ID du plat à supprimer)\n";
 
         $context .= "\nINSTRUCTIONS IMPORTANTES:\n";
         $context .= "- Réponds en français de manière naturelle et concise\n";
