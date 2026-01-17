@@ -5,7 +5,12 @@
 /.env.*.local
 /config/secrets/prod/prod.decrypt.private.php
 /public/bundles/
-/public/images/
+/public/images/restaurants/*
+!/public/images/restaurants/placeholder/
+!/public/images/restaurants/placeholder/**
+/public/images/dishes/*
+!/public/images/dishes/placeholder/
+!/public/images/dishes/placeholder/**
 /var/
 /vendor/
 ###< symfony/framework-bundle ###

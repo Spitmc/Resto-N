@@ -101,6 +101,125 @@ li:nth-child(even) {
     margin: 0;
 }
 
+p {
+}
+
+.chatbot-button {
+    position: fixed;
+    bottom: 1.25rem;
+    right: 1.25rem;
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 50%;
+    background: #064789;
+    color: #f2f0ef;
+    border: none;
+    cursor: pointer;
+    z-index: 1000;
+    font-size: 1.5rem;
+}
+
+.chatbot-window {
+    position: fixed;
+    bottom: 5.625rem;
+    right: 1.25rem;
+    width: 21.875rem;
+    height: 31.25rem;
+    background: #f2f0ef;
+    border: 0.0625rem solid #ddd;
+    border-radius: 0.5rem;
+    z-index: 999;
+    display: none;
+    flex-direction: column;
+}
+
+.chatbot-window.active {
+    display: flex;
+}
+
+.chatbot-header {
+    background: #064789;
+    color: #f2f0ef;
+    padding: 0.9375rem;
+    display: flex;
+    border-top-left-radius: 0.3125rem;
+    border-top-right-radius: 0.3125rem;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.chatbot-close {
+    background: none;
+    border: none;
+    color: #f2f0ef;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+.chatbot-body {
+    flex: 1;
+    padding: 0.9375rem;
+    overflow-y: auto;
+    background: #E3DFDD;
+}
+
+.chatbot-message {
+    margin-bottom: 0.625rem;
+    display: flex;
+}
+
+.chatbot-message.bot {
+    justify-content: flex-start;
+}
+
+.chatbot-message.user {
+    justify-content: flex-end;
+}
+
+.message-bubble {
+    max-width: 70%;
+    padding: 0.625rem;
+    border-radius: 0.625rem;
+    font-size: 0.875rem;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+.chatbot-message.bot .message-bubble {
+    background: #f2f0ef;
+}
+
+.chatbot-message.user .message-bubble {
+    background: #064789;
+    color: #f2f0ef;
+}
+
+.chatbot-footer {
+    padding: 0.9375rem;
+    border-top: 0.0625rem solid #EDEAE9;
+}
+
+.chatbot-input-group {
+    display: flex;
+    gap: 0.625rem;
+}
+
+.chatbot-input {
+    flex: 1;
+    border: 0.0625rem solid #EDEAE9;
+    border-radius: 0.3125rem;
+    padding: 0.5rem;
+}
+
+.chatbot-send {
+    background: #064789;
+    color: #f2f0ef;
+    border: none;
+    border-radius: 0.3125rem;
+    padding: 0.5rem 0.9375rem;
+    cursor: pointer;
+}
 .action-reservation {
     display: flex;
     justify-content: flex-end;
@@ -108,6 +227,45 @@ li:nth-child(even) {
 
 .title-card-reservation {
     font-weight: bold;
+}
+
+/* Tablettes et petits écrans */
+@media (max-width: 1024px) {
+    .chatbot-window {
+        width: 18.75rem;
+        height: 28rem;
+    }
+}
+
+/* Petites tablettes */
+@media (max-width: 768px) {
+    .chatbot-window {
+        width: 16.25rem;
+        height: 25rem;
+    }
+
+    .chatbot-button {
+        width: 3.125rem;
+        height: 3.125rem;
+        font-size: 1.25rem;
+    }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .chatbot-window {
+        width: 90vw;
+        height: 70vh;
+        right: 5vw;
+        bottom: 4.5rem;
+    }
+
+    .chatbot-button {
+        width: 3rem;
+        height: 3rem;
+        bottom: 1rem;
+        right: 1rem;
+    }
 }
 
 .logo {

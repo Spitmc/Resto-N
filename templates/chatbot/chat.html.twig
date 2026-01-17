@@ -1,0 +1,136 @@
+    <button class="chatbot-button" id="chatbotButton">💬</button>
+
+    <div class="chatbot-window" id="chatbotWindow">
+        <div class="chatbot-header">
+            <h5>Resto'N ChatBot</h5>
+            <button class="chatbot-close" id="chatbotClose">x</button>
+        </div>
+        <div class="chatbot-body" id="chatbotBody">
+            <div class="chatbot-message bot">
+                <div class="message-bubble">Bonjour ! Comment puis-je vous aider ?</div>
+            </div>
+        </div>
+        <div class="chatbot-footer">
+            <div class="chatbot-input-group">
+                <input type="text" class="chatbot-input" id="chatbotInput" placeholder="Votre message...">
+                <button class="chatbot-send" id="chatbotSend">Envoyer</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        // On récupère l'ensemble des boutons, champs de texte, et la fenêtre du chatbot
+        const chatbotButton = document.getElementById('chatbotButton');
+        const chatbotWindow = document.getElementById('chatbotWindow');
+        const chatbotClose = document.getElementById('chatbotClose');
+        const chatbotBody = document.getElementById('chatbotBody');
+        const chatbotInput = document.getElementById('chatbotInput');
+        const chatbotSend = document.getElementById('chatbotSend');
+
+        // On ajoute un évènement lors du clic sur le bouton du chatbot
+        chatbotButton.addEventListener('click', () => {
+            // S'il est ouvert (active) on retire la classe active, sinon on la rajoute
+            chatbotWindow.classList.toggle('active');
+            // Et si la fenêtre a la classe active, on l'ouvre
+            if (chatbotWindow.classList.contains('active')) {
+                // Le curseur s'active directement dans le champ de saisi pour pouvoir taper directement
+                chatbotInput.focus();
+            }
+        });
+
+        // Si on clique sur le bouton de fermeture du chatbot (la petite croix), on ferme le chatbot
+        chatbotClose.addEventListener('click', () => {
+            chatbotWindow.classList.remove('active');
+        });
+
+        // Fonction pour envoyer les messages, asynchrone pour attendre les réponses
+        async function sendMessage() {
+            // On récupère le message de l'utilisateur, et on retire les espaces au début et à la fin avec trim (pour éviter les messages vides).
+            const message = chatbotInput.value.trim();
+            if (message === '') return;
+
+            // Le champ de saisi et le bouton d'envoi son désactivé pendant que le serveur répond
+            chatbotInput.disabled = true;
+            chatbotSend.disabled = true;
+
+            // Affiche le message de l'utilisateur et vide le champ de saisie
+            addMessage(message, 'user');
+            chatbotInput.value = '';
+
+            try {
+                // On va demander au serveur de nous transmettre les informations necéssaire
+                const formData = new FormData();
+                formData.append('message', message);
+
+                const response = await fetch('/chatbot', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                // Lorsque l'on a la réponse du serveur, on ajoute la réponse du bot
+                if (data.reply) {
+                    addMessage(data.reply, 'bot');
+                } else {
+                    addMessage('Erreur, veuillez réessayer.', 'bot');
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+                addMessage('Impossible de se connecter.', 'bot');
+                // On réactive le champ de saisi et le bouton d'envoi
+            } finally {
+                chatbotInput.disabled = false;
+                chatbotSend.disabled = false;
+                chatbotInput.focus();
+            }
+        }
+
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chatbot-message ${sender}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+
+            // Utilisation de DOMParser pour parser le HTML de manière sécurisée
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(text, 'text/html');
+
+            // Ne garder que les éléments autorisés
+            const allowedTags = ['A', 'STRONG', 'BR', 'EM'];
+            const allElements = doc.body.querySelectorAll('*');
+
+            allElements.forEach(el => {
+                if (!allowedTags.includes(el.tagName)) {
+                    el.remove();
+                }
+
+                // Pour les liens, vérifier qu'ils sont internes
+                if (el.tagName === 'A') {
+                    const href = el.getAttribute('href');
+                    if (!href || !href.startsWith('/')) {
+                        el.setAttribute('href', '#');
+                    }
+                    // Supprimer tous les attributs sauf href et class
+                    Array.from(el.attributes).forEach(attr => {
+                        if (attr.name !== 'href' && attr.name !== 'class') {
+                            el.removeAttribute(attr.name);
+                        }
+                    });
+                }
+            });
+
+            bubble.innerHTML = doc.body.innerHTML;
+            if (sender === 'user'){
+                bubble.textContent = text;
+            }
+            messageDiv.appendChild(bubble);
+            chatbotBody.appendChild(messageDiv);
+            chatbotBody.scrollTop = chatbotBody.scrollHeight;
+        }
+
+        chatbotSend.addEventListener('click', sendMessage);
+        chatbotInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
