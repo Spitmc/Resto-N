@@ -226,6 +226,7 @@ final class StockController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $stock->setQuantity($form->get('quantity')->getData());
+            $stock->setMeasureUnit($form->get('measureUnit')->getData());
             $entityManager->flush();
 
             return $this->redirectToRoute('app_stock_index', ['id' => $restaurant->getId()]);
