@@ -4,8 +4,9 @@
 
 {% block main %}
     <div class="container mt-4">
-        Attention, ce produit sera visible par tous
-
+        <div class="alert alert-warning" role="alert">
+            <strong>Attention !</strong> Ce produit sera visible par tous.
+        </div>
         {{ form_start(form) }}
             {{ form_rest(form) }}
 
