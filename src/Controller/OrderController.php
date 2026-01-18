@@ -90,9 +90,55 @@ final class OrderController extends AbstractController
             }
 
             if ($order->getOrderItems()->count() > 0) {
+                // Déduire le stock pour chaque plat commandé
+                $stockInsuffisant = [];
+
+                foreach ($order->getOrderItems() as $orderItem) {
+                    $dish = $orderItem->getDish();
+                    $quantiteCommande = $orderItem->getQuantity();
+
+                    // Pour chaque ingrédient du plat
+                    foreach ($dish->getDishProducts() as $dishProduct) {
+                        $product = $dishProduct->getProduct();
+                        $quantiteNecessaire = $dishProduct->getQuantity() * $quantiteCommande;
+
+                        // Récupérer le stock du restaurant
+                        $stock = $product->getStockForRestaurant($restaurant);
+
+                        if (!$stock) {
+                            $stockInsuffisant[] = "Le produit {$product->getProductName()} n'est pas en stock";
+                            continue;
+                        }
+
+                        // Vérifier si on a assez de stock
+                        if ($stock->getQuantity() < $quantiteNecessaire) {
+                            $quantiteCommand = $stock->getQuantity() / $dishProduct->getQuantity();
+                            $stockInsuffisant[] = "Stock insuffisant pour {$dish->getName()}. Stock restant : {$quantiteCommand}";
+                            continue;
+                        }
+
+                        // Déduire du stock
+                        $stock->setQuantity($stock->getQuantity() - $quantiteNecessaire);
+                    }
+                }
+
+                // Si stock insuffisant, afficher les erreurs
+                if (!empty($stockInsuffisant)) {
+                    foreach ($stockInsuffisant as $error) {
+                        $this->addFlash('error', $error);
+                    }
+
+                    return $this->render('order/create.html.twig', [
+                        'restaurant' => $restaurant,
+                        'form' => $form,
+                    ]);
+                }
+
+                // Sauvegarder la commande et les stocks mis à jour
                 $entityManager->persist($order);
                 $entityManager->flush();
 
+                $this->addFlash('success', 'Commande créée et stock mis à jour !');
                 return $this->redirectToRoute('app_order', [], 307);
             }
         }
