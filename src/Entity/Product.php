@@ -28,9 +28,16 @@ class Product
     #[ORM\OneToMany(targetEntity: Stock::class, mappedBy: 'product')]
     private Collection $stocks;
 
+    /**
+     * @var Collection<int, DishProduct>
+     */
+    #[ORM\OneToMany(targetEntity: DishProduct::class, mappedBy: 'product', orphanRemoval: true)]
+    private Collection $dishProducts;
+
     public function __construct()
     {
         $this->stocks = new ArrayCollection();
+        $this->dishProducts = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -90,5 +97,44 @@ class Product
         }
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, DishProduct>
+     */
+    public function getDishProducts(): Collection
+    {
+        return $this->dishProducts;
+    }
+
+    public function addDishProduct(DishProduct $dishProduct): static
+    {
+        if (!$this->dishProducts->contains($dishProduct)) {
+            $this->dishProducts->add($dishProduct);
+            $dishProduct->setProduct($this);
+        }
+
+        return $this;
+    }
+
+    public function removeDishProduct(DishProduct $dishProduct): static
+    {
+        if ($this->dishProducts->removeElement($dishProduct)) {
+            // set the owning side to null (unless already changed)
+            if ($dishProduct->getProduct() === $this) {
+                $dishProduct->setProduct(null);
+            }
+        }
+
+        return $this;
+    }
+    public function getStockForRestaurant(Restaurant $restaurant): ?Stock
+    {
+        foreach ($this->stocks as $stock) {
+            if ($stock->getRestaurant() === $restaurant) {
+                return $stock;
+            }
+        }
+        return null;
     }
 }

@@ -39,9 +39,16 @@ class Dish
     #[ORM\ManyToOne(inversedBy: 'dishes')]
     private ?Restaurant $restaurant = null;
 
+    /**
+     * @var Collection<int, DishProduct>
+     */
+    #[ORM\OneToMany(targetEntity: DishProduct::class, mappedBy: 'dish', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $dishProducts;
+
     public function __construct()
     {
         $this->orderItems = new ArrayCollection();
+        $this->dishProducts = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -149,5 +156,45 @@ class Dish
         $this->restaurant = $restaurant;
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, DishProduct>
+     */
+    public function getDishProducts(): Collection
+    {
+        return $this->dishProducts;
+    }
+
+    public function addDishProduct(DishProduct $dishProduct): static
+    {
+        if (!$this->dishProducts->contains($dishProduct)) {
+            $this->dishProducts->add($dishProduct);
+            $dishProduct->setDish($this);
+        }
+
+        return $this;
+    }
+
+    public function removeDishProduct(DishProduct $dishProduct): static
+    {
+        if ($this->dishProducts->removeElement($dishProduct)) {
+            // set the owning side to null (unless already changed)
+            if ($dishProduct->getDish() === $this) {
+                $dishProduct->setDish(null);
+            }
+        }
+
+        return $this;
+    }
+    public function hasEnoughStock(Restaurant $restaurant): bool
+    {
+        foreach ($this->dishProducts as $dishProduct) {
+            $stock = $dishProduct->getProduct()->getStockForRestaurant($restaurant);
+            if (!$stock || $stock->getQuantity() < $dishProduct->getQuantity()) {
+                return false;
+            }
+        }
+        return true;
     }
 }
