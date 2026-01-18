@@ -7,17 +7,17 @@
         <h2>Ajouter un produit au stock</h2>
 
         <p>
-            <a href="{{ path('app_stock_index', {id: restaurant.id}) }}">Retour au stock</a>
+            <a href="{{ path('app_stock_index', {id: restaurant.id}) }}" class="btn btn-secondary">Retour au stock</a>
         </p>
 
         <form method="get" class="mb-3">
             <div class="row">
-                <div class="col-md-8">
+                <div class="col-md-2">
                     <label>
                         <input type="text" name="q" class="form-control" placeholder="Rechercher..." value="{{ searchText }}">
                     </label>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-1">
                     <button type="submit" class="btn btn-primary">Chercher</button>
                     {% if searchText %}
                         <a href="{{ path('app_stock_add_list', {id: restaurant.id}) }}" class="btn btn-secondary">Annuler</a>
@@ -28,7 +28,7 @@
 
         <div class="mb-3">
             Pas dans la liste ?
-            <a href="{{ path('app_product_new', {id: restaurant.id}) }}">Créer un nouveau produit</a>
+            <a href="{{ path('app_product_new', {id: restaurant.id}) }}" class="btn btn-primary">Créer un nouveau produit</a>
         </div>
 
         <table class="table table-bordered">
