@@ -24,6 +24,13 @@ class UserFixtures extends Fixture
             'roles' => ['ROLE_ADMIN'],
         ]);
 
+        UserFactory::createOne([
+            'firstname' => 'admin',
+            'lastname' => 'major',
+            'email' => 'admin@example.com',
+            'roles' => ['ROLE_ADMIN'],
+        ]);
+
         UserFactory::createMany(10);
     }
 }

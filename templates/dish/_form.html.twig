@@ -8,6 +8,9 @@
 </div>
 
 <div class="mb-3">
+    <div class="alert alert-warning" role="alert">
+        <strong>Attention !</strong> Les prix doivent être renseignés en centimes !
+    </div>
     {{ form_row(form.price, {attr: {class: 'form-control'}}) }}
 </div>
 
@@ -18,7 +21,114 @@
 <div class="mb-3">
     {{ form_row(form.category, {attr: {class: 'form-control'}}) }}
 </div>
+<div class="mb-3">
+    <h3>Ingrédients</h3>
+    <div id="dish-products-list"
+         data-index="{{ form.dishProducts|length }}"
+         data-prototype="{{ form_widget(form.dishProducts.vars.prototype)|e('html_attr') }}">
+
+        {% for dishProduct in form.dishProducts %}
+            <div class="dish-product-item mb-3 p-3 border rounded">
+                <div class="row">
+                    <div class="col-md-5">
+                        {{ form_row(dishProduct.product) }}
+                    </div>
+                    <div class="col-md-3">
+                        {{ form_row(dishProduct.quantity) }}
+                    </div>
+                    <div class="col-md-3">
+                        {{ form_row(dishProduct.measureUnit) }}
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="button" class="btn btn-danger btn-sm remove-ingredient mb-3">
+                            <i class="bi bi-trash"></i> Supprimer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+
+    </div>
+
+    <button type="button" id="add-ingredient" class="btn btn-secondary w-100 mb-3">
+        <i class="bi bi-plus-circle"></i> Ajouter un ingrédient
+    </button>
+    <a href="{{ path('app_product_new', {id: restaurant.id}) }}" class="btn btn-primary w-100 p-3 mt-3">
+        Créer un ingrédient
+    </a>
+</div>
 <button type="submit" class="btn btn-primary w-100 p-3 mt-3">
     {{ submit_label|default('Enregistrer') }}
 </button>
 {{ form_end(form) }}
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // On récupère les éléments qui nous seront utile
+        const list = document.getElementById('dish-products-list');
+        const addButton = document.getElementById('add-ingredient');
+
+        // Si il y a eu un problème et que les éléments n'existent pas sur la page, on ne fait rien
+        if (!list || !addButton) return;
+
+        // On compte à partir du nombre d'éléments déjà présent (les ingrédients déjà utilisés par le plat)
+        let index = parseInt(list.dataset.index) || 0;
+
+        // On ajoute un nouvel ingrédient :
+        addButton.addEventListener('click', function() {
+            //On récupère le template Symfony (pour un ingrédient vide)
+            const prototype = list.dataset.prototype;
+            // On remplace __name__ par le numéro d'index, pour que Symfony reconnaisse le champ)
+            const newForm = prototype.replace(/__name__/g, index);
+
+            // Ici on construit la structure pour le formulaire pour notre ingrédient
+            const div = document.createElement('div');
+            div.className = 'dish-product-item mb-3 p-3 border rounded';
+            div.innerHTML = `
+                <div class="row">
+                    <div class="col-md-5"></div> <!-- Là on a la sélection du produit -->
+                    <div class="col-md-3"></div> <!-- Là celle de la quantitée -->
+                    <div class="col-md-3"></div> <!-- Et là celle de l'unité de mesure -->
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="button" class="btn btn-danger btn-sm remove-ingredient mb-3">
+                            <i class="bi bi-trash"></i> Supprimer <!-- Un petit bouton pour supprimer l'ingrédient -->
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            // On parse le code généré par Symfony
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = newForm;
+
+            // On récupère les 3 champs de symfony (la sélection, la quantitée et l'unité)
+            const fields = tempDiv.querySelectorAll('.mb-3');
+            const cols = div.querySelectorAll('.col-md-5, .col-md-3');
+
+            // Et on les mets dans notre mise en page utilisant Bootstrap
+            fields.forEach((field, idx) => {
+                if (cols[idx]) {
+                    cols[idx].appendChild(field);
+                }
+            });
+
+            // On ajoute tout ça a notre liste
+            list.appendChild(div);
+            index++; // Et on incrémente
+            list.dataset.index = index;
+        });
+
+        // Pour supprimer un ingrédient
+        list.addEventListener('click', function(e) {
+            // Si on a cliquer pour supprimer
+            if (e.target.classList.contains('remove-ingredient') ||
+                e.target.closest('.remove-ingredient')) {
+                // On supprime l'ingrédient
+                const item = e.target.closest('.dish-product-item');
+                if (item) {
+                    item.remove();
+                }
+            }
+        });
+    });
+</script>

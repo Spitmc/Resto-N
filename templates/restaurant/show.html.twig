@@ -77,7 +77,7 @@
                     <img src="{{ asset('images/dishes/' ~ dish.photo) }}" class="rounded float-right logo" alt="Photo de {{ dish.name }}">
                     <div class="card-body">
                         <h5 class="card-title">{{ dish.name }}</h5>
-                        <h6 class="card-subtitle mb-2 text-muted">{{ dish.price }} €</h6>
+                        <h6 class="card-subtitle mb-2 text-muted">{{ dish.price / 100 }} €</h6>
                         <p class="card-text">{{ dish.description }}</p>
                         <a href="{{ path('app_dish_show', {id: dish.id}) }}" class="btn btn-primary">Détails</a>
                         {% if role and role.role == 'P' %}

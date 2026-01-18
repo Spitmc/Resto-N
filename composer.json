@@ -13,6 +13,7 @@
         "doctrine/dbal": "^3",
         "doctrine/doctrine-bundle": "^2.18",
         "doctrine/doctrine-migrations-bundle": "^3.6",
+        "doctrine/migrations": "3.8",
         "doctrine/orm": "^3.5",
         "easycorp/easyadmin-bundle": "^4.27",
         "phpdocumentor/reflection-docblock": "^5.6",
